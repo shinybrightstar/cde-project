@@ -10,6 +10,7 @@ from cdebite_pipeline.extractors import make_extractor
 from cdebite_pipeline.extractors.gsheets import values_to_table
 from cdebite_pipeline.extractors.postgres import parse_text_timestamp
 from cdebite_pipeline.extractors.s3_parquet import partition_values
+from cdebite_pipeline.loaders.snowflake_loader import copy_file_names
 
 
 def _write_csv(path: Path, header, rows):
@@ -94,3 +95,17 @@ def test_values_to_table_handles_ragged_and_blank_rows():
         {"ticket_id": "TKT-1", "order_id": "#ABC", "column_3": None},
         {"ticket_id": "TKT-2", "order_id": "x", "column_3": "extra"},
     ]
+
+
+def test_snowflake_copy_file_names_are_stage_relative():
+    names = copy_file_names(
+        "raw/supabase/orders",
+        [
+            "raw/supabase/orders/ingest_date=2026-10-01/batch_id=b1/part-00000.parquet",
+            "raw/supabase/orders/ingest_date=2026-10-02/batch_id=b2/part-00001.parquet",
+        ],
+    )
+    assert names == (
+        "'ingest_date=2026-10-01/batch_id=b1/part-00000.parquet', "
+        "'ingest_date=2026-10-02/batch_id=b2/part-00001.parquet'"
+    )

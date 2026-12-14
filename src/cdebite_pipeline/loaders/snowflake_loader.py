@@ -8,6 +8,7 @@ the COPY, which keeps loads idempotent beyond Snowflake's 64-day load history.
 
 from __future__ import annotations
 
+import posixpath
 from pathlib import Path
 
 import pyarrow.parquet as pq
@@ -20,6 +21,13 @@ from cdebite_pipeline.log import get_logger
 log = get_logger(__name__)
 
 COPY_FILES_LIMIT = 1000  # Snowflake accepts at most 1000 names in a FILES list.
+
+
+def copy_file_names(entity_prefix: str, relative_paths: list[str]) -> str:
+    """Format stage-relative file names for a Snowflake COPY FILES clause."""
+    prefix = entity_prefix.rstrip("/") + "/"
+    names = [posixpath.normpath(path).removeprefix(prefix) for path in relative_paths]
+    return ", ".join("'" + name.replace("'", "''") + "'" for name in names)
 
 
 def _ident(name: str) -> str:
@@ -108,9 +116,7 @@ class SnowflakeLoader:
             relative = [self.lake.relative(f) for f in files]
             for i in range(0, len(relative), COPY_FILES_LIMIT):
                 batch = relative[i : i + COPY_FILES_LIMIT]
-                names = ", ".join(
-                    "'" + posix.removeprefix(entity_prefix + "/").replace("'", "''") + "'" for posix in batch
-                )
+                names = copy_file_names(entity_prefix, batch)
                 cur.execute(
                     f"""
                     copy into {table}
