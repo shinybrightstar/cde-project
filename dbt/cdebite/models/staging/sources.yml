@@ -1,0 +1,95 @@
+version: 2
+
+sources:
+  - name: supabase
+    description: Supabase Postgres transactional tables, landed by the ingestion pipeline (all columns text).
+    schema: raw
+    loaded_at_field: "try_cast(_ingested_at as timestamp)"
+    freshness:
+      warn_after: {count: 26, period: hour}
+    tables:
+      - name: users
+        identifier: supabase__users
+        columns:
+          - name: user_id
+            data_tests:
+              - dbt_utils.at_least_one  # gate: the raw table must not be empty
+      - name: restaurants
+        identifier: supabase__restaurants
+        columns:
+          - name: restaurant_id
+            data_tests:
+              - dbt_utils.at_least_one  # gate: the raw table must not be empty
+      - name: orders
+        identifier: supabase__orders
+        columns:
+          - name: order_id
+            data_tests:
+              - dbt_utils.at_least_one  # gate: the raw table must not be empty
+      - name: order_items
+        identifier: supabase__order_items
+        columns:
+          - name: order_item_id
+            data_tests:
+              - dbt_utils.at_least_one  # gate: the raw table must not be empty
+      - name: payments
+        identifier: supabase__payments
+        columns:
+          - name: payment_id
+            data_tests:
+              - dbt_utils.at_least_one  # gate: the raw table must not be empty
+      - name: couriers
+        identifier: supabase__couriers
+        columns:
+          - name: courier_id
+            data_tests:
+              - dbt_utils.at_least_one  # gate: the raw table must not be empty
+
+  - name: s3_events
+    description: Partitioned Parquet clickstream and courier GPS telemetry from s3://cde-capstone-project.
+    schema: raw
+    loaded_at_field: "try_cast(_ingested_at as timestamp)"
+    freshness:
+      warn_after: {count: 26, period: hour}
+    tables:
+      - name: app_events
+        identifier: s3_events__app_events
+        columns:
+          - name: event_id
+            data_tests:
+              - dbt_utils.at_least_one  # gate: the raw table must not be empty
+      - name: driver_gps_pings
+        identifier: s3_events__driver_gps_pings
+        columns:
+          - name: ping_id
+            data_tests:
+              - dbt_utils.at_least_one  # gate: the raw table must not be empty
+
+  - name: gsheets
+    description: Four manually maintained Google Sheets (static; a full snapshot is taken each run).
+    schema: raw
+    tables:
+      - name: courier_shifts_incentives
+        identifier: gsheets__courier_shifts_incentives
+        columns:
+          - name: shift_id
+            data_tests:
+              - dbt_utils.at_least_one  # gate: the raw table must not be empty
+      - name: marketing_campaigns_promos
+        identifier: gsheets__marketing_campaigns_promos
+        columns:
+          - name: campaign_promo_id
+            data_tests:
+              - dbt_utils.at_least_one  # gate: the raw table must not be empty
+      - name: restaurant_commission_contracts
+        identifier: gsheets__restaurant_commission_contracts
+        columns:
+          - name: contract_id
+            data_tests:
+              - dbt_utils.at_least_one  # gate: the raw table must not be empty
+      - name: support_refunds_disputes
+        identifier: gsheets__support_refunds_disputes
+        columns:
+          - name: ticket_id
+            data_tests:
+              - dbt_utils.at_least_one  # gate: the raw table must not be empty

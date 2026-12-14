@@ -1,0 +1,3 @@
+dbt/cdebite/target/
+dbt/cdebite/dbt_packages/
+dbt/cdebite/macros/

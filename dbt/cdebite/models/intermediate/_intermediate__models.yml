@@ -1,0 +1,33 @@
+version: 2
+
+models:
+  - name: int_payments__order_summary
+    description: Payment attempts collapsed to one row per order.
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+  - name: int_orders__shift_assignment
+    description: Each picked-up order matched to the courier shift covering its pickup time.
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+  - name: int_courier_shifts__pay
+    description: Pay, workload and utilisation per courier shift.
+    columns:
+      - name: shift_id
+        data_tests: [unique, not_null]
+  - name: int_orders__enriched
+    description: Order-level timings, commercial terms, payments, refunds, courier cost and contribution margin.
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+  - name: int_customers__order_history
+    description: Delivered orders numbered per customer, with the time of the next order.
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+  - name: int_delivery__gps_tracks
+    description: GPS trail summary (distance, speed, telemetry quality) per delivery.
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]

@@ -1,0 +1,27 @@
+version: 2
+
+models:
+  - name: rpt_order_profitability_daily
+    description: Daily unit economics by city and cuisine (revenue, costs, net contribution).
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments: {combination_of_columns: [order_date, city, cuisine_type]}
+  - name: rpt_delivery_performance
+    description: Delivery stage timings and late rates by date, city, cuisine and local hour.
+  - name: rpt_courier_performance
+    description: Courier productivity, punctuality and cost per delivery.
+    columns:
+      - name: courier_id
+        data_tests: [unique, not_null]
+  - name: rpt_restaurant_performance
+    description: Restaurant kitchen speed, cancellations, refunds and contribution.
+    columns:
+      - name: restaurant_id
+        data_tests: [unique, not_null]
+  - name: rpt_promo_effectiveness
+    description: Per promo code, share of first orders, repeat rate within the window and contribution per order.
+    columns:
+      - name: promo_code
+        data_tests: [unique, not_null]
+  - name: rpt_funnel_daily
+    description: Session funnel (app_open to order_placed) by day, platform and city.

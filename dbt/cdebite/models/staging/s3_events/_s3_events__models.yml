@@ -1,0 +1,23 @@
+version: 2
+
+models:
+  - name: stg_s3_events__app_events
+    description: One row per app event. Event names and platforms lower-cased; event_properties JSON unpacked.
+    columns:
+      - name: event_id
+        data_tests: [unique, not_null]
+      - name: event_at
+        data_tests: [not_null]
+      - name: arrival_delay_minutes
+        description: Minutes between the event and its arrival in the source bucket (late data indicator).
+
+  - name: stg_s3_events__driver_gps_pings
+    description: Courier GPS pings with duplicate pings removed (same ping_id, or same courier/time/position under a new id).
+    columns:
+      - name: ping_id
+        data_tests: [unique, not_null]
+      - name: courier_id
+        data_tests: [not_null]
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments: {combination_of_columns: [courier_id, pinged_at, latitude, longitude]}

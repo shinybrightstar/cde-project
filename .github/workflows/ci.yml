@@ -1,0 +1,109 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHON_VERSION: "3.12"
+
+jobs:
+  python:
+    name: Lint, unit tests and end-to-end pipeline (DuckDB)
+    runs-on: ubuntu-latest
+    env:
+      SOURCE_MODE: sample
+      WAREHOUSE: duckdb
+      DBT_TARGET: dev
+      LAKE_URI: ${{ github.workspace }}/data/lake
+      SAMPLE_ROOT: ${{ github.workspace }}/data/sample_sources
+      DUCKDB_PATH: ${{ github.workspace }}/data/warehouse/cdebite.duckdb
+      DBT_PROFILES_DIR: ${{ github.workspace }}/dbt/cdebite
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+
+      - name: Install
+        run: |
+          pip install -e ".[dev]" "dbt-core~=1.12.0" "dbt-duckdb~=1.11.0"
+
+      - name: Ruff lint
+        run: ruff check --output-format=github .
+
+      - name: Ruff format check
+        run: ruff format --check .
+
+      - name: Unit tests
+        run: pytest -q
+
+      - name: Generate synthetic sources and run extract + load
+        run: |
+          python scripts/generate_sample_data.py --out "$SAMPLE_ROOT"
+          cdebite run --all --batch-id ci_${{ github.run_id }}
+
+      - name: dbt deps, build and test
+        working-directory: dbt/cdebite
+        run: |
+          dbt deps
+          dbt build --fail-fast
+
+      - name: SQL lint (sqlfluff)
+        run: sqlfluff lint dbt/cdebite/models dbt/cdebite/tests --format github-annotation-native
+
+      - name: Second run is incremental and idempotent
+        run: |
+          cdebite run --all --batch-id ci_${{ github.run_id }}_2
+          cd dbt/cdebite && dbt build --fail-fast
+
+  terraform:
+    name: Terraform fmt and validate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "~1.10"
+      - name: fmt
+        run: terraform fmt -check -recursive terraform
+      - name: validate bootstrap
+        working-directory: terraform/bootstrap
+        run: terraform init -backend=false -input=false && terraform validate
+      - name: validate platform
+        working-directory: terraform/platform
+        run: terraform init -backend=false -input=false && terraform validate
+
+  docker:
+    name: Build image and test DAGs inside it
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/Dockerfile
+          load: true
+          tags: cdebite-pipeline:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: DAG integrity tests in the image
+        run: |
+          docker run --rm -v "$PWD/tests:/opt/cdebite/tests:ro" -v "$PWD/pyproject.toml:/opt/cdebite/pyproject.toml:ro" \
+            -e AIRFLOW__CORE__LOAD_EXAMPLES=False -e CDEBITE_DAGS_FOLDER=/opt/airflow/dags -w /opt/cdebite --entrypoint bash cdebite-pipeline:ci -c \
+            "pip install -q pytest && airflow db migrate >/dev/null && python -m pytest -q tests/test_dag_integrity.py -o pythonpath='src /opt/airflow/dags' --rootdir=/opt/cdebite -p no:cacheprovider"
+      - name: dbt is available in the image
+        run: docker run --rm --entrypoint dbt cdebite-pipeline:ci --version

@@ -1,0 +1,52 @@
+# Secrets: never commit
+.env
+*.env
+!.env.example
+secrets/
+*.pem
+*.p8
+*service_account*.json
+*credentials*.json
+terraform.tfvars
+*.auto.tfvars
+!*.tfvars.example
+
+# Local data and generated artifacts
+data/
+*.duckdb
+*.duckdb.wal
+*.parquet
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.coverage
+build/
+dist/
+
+# dbt
+dbt/cdebite/target/
+dbt/cdebite/dbt_packages/
+dbt/cdebite/logs/
+dbt/cdebite/.user.yml
+
+# Airflow
+airflow/logs/
+airflow/plugins/__pycache__/
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+crash.log
+.terraform.tfstate.lock.info
+
+# OS / IDE
+.DS_Store
+.idea/
+.vscode/

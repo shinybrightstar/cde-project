@@ -1,0 +1,43 @@
+version: 2
+
+models:
+  - name: stg_gsheets__courier_shifts
+    description: Courier shifts and pay terms from the latest sheet snapshot. Overnight shifts end the next day.
+    columns:
+      - name: shift_id
+        data_tests: [unique, not_null]
+      - name: shift_hours
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments: {min_value: 0, max_value: 16, inclusive: false}
+
+  - name: stg_gsheets__marketing_campaigns
+    description: Promo campaigns. promo_code upper-cased to match orders; target_city NULL means all cities.
+    columns:
+      - name: campaign_id
+        data_tests: [unique, not_null]
+      - name: promo_code
+        data_tests: [unique, not_null]
+
+  - name: stg_gsheets__restaurant_contracts
+    description: Commission contracts; each row is valid from effective_from to effective_to inclusive.
+    columns:
+      - name: contract_id
+        data_tests: [unique, not_null]
+      - name: commission_rate
+        description: Commission as a fraction (commission_pct / 100).
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments: {min_value: 0, max_value: 0.5}
+
+  - name: stg_gsheets__support_tickets
+    description: Support refunds and disputes. order_id normalised (leading '#' removed, lower-cased) to join to orders.
+    columns:
+      - name: ticket_id
+        data_tests: [unique, not_null]
+      - name: order_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('stg_supabase__orders'), field: order_id}
+              config: {severity: warn}

@@ -1,0 +1,99 @@
+version: 2
+
+models:
+  - name: stg_supabase__users
+    description: One row per customer (latest version). Emails lower-cased and trimmed, phones reduced to digits, cities standardised.
+    columns:
+      - name: user_id
+        description: Customer identifier (UUID, lower-case).
+        data_tests: [unique, not_null]
+      - name: email
+        description: Trimmed, lower-cased email. NULL if missing in the source.
+      - name: is_valid_email
+        description: True when the email has a plausible name@domain.tld shape.
+      - name: city
+        data_tests:
+          - accepted_values:
+              arguments: {values: ['Lisbon', 'Porto', 'Braga', 'Coimbra']}
+              config: {severity: warn}
+      - name: signup_at
+        data_tests:
+          - not_null: {config: {severity: warn}}
+
+  - name: stg_supabase__restaurants
+    description: One row per restaurant partner (latest version).
+    columns:
+      - name: restaurant_id
+        data_tests: [unique, not_null]
+      - name: avg_prep_time_mins
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments: {min_value: 0, max_value: 180}
+              config: {severity: warn}
+
+  - name: stg_supabase__couriers
+    description: One row per courier.
+    columns:
+      - name: courier_id
+        data_tests: [unique, not_null]
+
+  - name: stg_supabase__orders
+    description: One row per order, latest status. Promo codes upper-cased, statuses lower-cased, all timestamps parsed to UTC.
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+      - name: user_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('stg_supabase__users'), field: user_id}
+              config: {severity: warn}
+      - name: restaurant_id
+        data_tests:
+          - relationships:
+              arguments: {to: ref('stg_supabase__restaurants'), field: restaurant_id}
+              config: {severity: warn}
+      - name: order_status
+        data_tests:
+          - accepted_values:
+              arguments: {values: ['placed', 'preparing', 'picked_up', 'delivered', 'cancelled']}
+              config: {severity: warn}
+      - name: placed_at
+        data_tests: [not_null]
+      - name: subtotal_amount
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments: {min_value: 0}
+
+  - name: stg_supabase__order_items
+    description: One row per order line. Missing line totals are derived from quantity x unit price.
+    columns:
+      - name: order_item_id
+        data_tests: [unique, not_null]
+      - name: order_id
+        data_tests:
+          - relationships:
+              arguments: {to: ref('stg_supabase__orders'), field: order_id}
+              config: {severity: warn}
+      - name: quantity
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments: {min_value: 1}
+              config: {severity: warn}
+
+  - name: stg_supabase__payments
+    description: One row per payment attempt after removing re-loaded rows and duplicate gateway retries (same provider_txn_ref).
+    columns:
+      - name: payment_id
+        data_tests: [unique, not_null]
+      - name: payment_status
+        description: Standardised status (succeeded, failed, refunded); the original is kept in payment_status_raw.
+        data_tests:
+          - accepted_values:
+              arguments: {values: ['succeeded', 'failed', 'refunded', 'pending']}
+              config: {severity: warn}
+      - name: currency
+        data_tests:
+          - accepted_values:
+              arguments: {values: ['EUR']}
+              config: {severity: warn}

@@ -1,0 +1,16 @@
+[0m16:56:06.241975 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'invocation', 'label': 'start', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x10b3633e0>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x10be58bc0>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x10be58770>]}
+
+
+============================== 16:56:06.243794 | 9c749d71-e057-4f37-8172-4d76ae765add ==============================
+[0m16:56:06.243794 [info ] [MainThread]: Running with dbt=1.12.8
+[0m16:56:06.244041 [debug] [MainThread]: running dbt with arguments {'introspect': 'True', 'invocation_command': 'dbt run', 'cache_selected_only': 'False', 'fail_fast': 'False', 'log_path': 'logs', 'maximum_seed_size_mib': '1', 'printer_width': '80', 'target_path': 'None', 'indirect_selection': 'eager', 'log_format': 'default', 'debug': 'False', 'empty': 'False', 'hints_enabled': 'True', 'write_json': 'True', 'use_colors': 'True', 'send_anonymous_usage_stats': 'True', 'version_check': 'True', 'log_cache_events': 'False', 'quiet': 'False', 'profiles_dir': '/Users/judith/Projects/cde-project/dbt', 'static_parser': 'True', 'warn_error_options': 'WarnErrorOptionsV2(error=[], warn=[], silence=[])', 'partial_parse': 'True', 'warn_error': 'None', 'no_print': 'None', 'use_experimental_parser': 'False'}
+[0m16:56:06.244340 [error] [MainThread]: [[31mERROR[0m]: Encountered an error:
+Runtime Error
+  No dbt_project.yml found at expected path /Users/judith/Projects/cde-project/dbt/dbt_project.yml
+  Verify that each entry within packages.yml (and their transitive dependencies) contains a file named dbt_project.yml
+  
+[0m16:56:06.244590 [debug] [MainThread]: Resource report: {"command_name": "run", "command_success": false, "command_wall_clock_time": 0.038575415, "process_in_blocks": "0", "process_kernel_time": 0.079646, "process_mem_max_rss": "119291904", "process_out_blocks": "0", "process_user_time": 0.549458}
+[0m16:56:06.244790 [debug] [MainThread]: Command `dbt run` failed at 16:56:06.244752 after 0.04 seconds
+[0m16:56:06.244928 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'invocation', 'label': 'end', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x10be58bc0>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x10be58980>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x10be5a3f0>]}
+[0m16:56:06.245046 [debug] [MainThread]: Flushing usage events
+[0m16:56:07.879190 [debug] [MainThread]: An error was encountered while trying to flush usage events

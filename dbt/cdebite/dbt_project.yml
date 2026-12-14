@@ -1,0 +1,40 @@
+name: cdebite
+version: "1.0.0"
+config-version: 2
+profile: cdebite
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+analysis-paths: ["analyses"]
+target-path: target
+clean-targets: [target, dbt_packages]
+
+vars:
+  # A delivery slower than this (placed -> delivered) counts as late.
+  late_delivery_threshold_mins: 45
+  # Local hours (Europe/Lisbon) treated as peak for courier bonuses and congestion analysis.
+  peak_hours: [12, 13, 19, 20]
+  # Incremental models re-process this many days of ingested data to absorb late-arriving rows.
+  incremental_lookback_days: 3
+  # Funnel steps in order (event names are lower-cased in staging).
+  funnel_steps: ["app_open", "restaurant_view", "add_to_cart", "checkout_started", "order_placed"]
+  # Days within which a second order counts as a repeat order for promo analysis.
+  repeat_window_days: 30
+
+models:
+  cdebite:
+    +persist_docs: {relation: true, columns: true}
+    staging:
+      +schema: staging
+      +materialized: view
+    intermediate:
+      +schema: intermediate
+      +materialized: table
+    marts:
+      +schema: marts
+      +materialized: table
+
+data_tests:
+  cdebite:
+    +store_failures: false

@@ -1,0 +1,124 @@
+version: 2
+
+models:
+  - name: dim_date
+    description: Calendar dimension, 2025 to 2027.
+    columns:
+      - name: date_day
+        data_tests: [unique, not_null]
+
+  - name: dim_customers
+    description: One row per customer with lifetime order statistics and a behavioural segment.
+    columns:
+      - name: user_id
+        data_tests: [unique, not_null]
+      - name: customer_segment
+        description: no_orders, one_time (1 delivered order), occasional (2-4) or loyal (5+).
+        data_tests:
+          - accepted_values:
+              arguments: {values: ['no_orders', 'one_time', 'occasional', 'loyal']}
+
+  - name: dim_restaurants
+    description: One row per restaurant with its current commission contract.
+    columns:
+      - name: restaurant_id
+        data_tests: [unique, not_null]
+
+  - name: dim_couriers
+    description: One row per courier.
+    columns:
+      - name: courier_id
+        data_tests: [unique, not_null]
+
+  - name: dim_promotions
+    description: One row per promo campaign.
+    columns:
+      - name: campaign_id
+        data_tests: [unique, not_null]
+
+  - name: fct_orders
+    description: >
+      Grain: one order. The main fact table for profitability and delivery performance.
+      net_contribution = commission revenue + delivery fee - promo discount - approved refunds - courier cost.
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+      - name: user_id
+        data_tests:
+          - relationships:
+              arguments: {to: ref('dim_customers'), field: user_id}
+              config: {severity: warn}
+      - name: restaurant_id
+        data_tests:
+          - relationships:
+              arguments: {to: ref('dim_restaurants'), field: restaurant_id}
+              config: {severity: warn}
+      - name: courier_id
+        data_tests:
+          - relationships:
+              arguments: {to: ref('dim_couriers'), field: courier_id}
+              config: {severity: warn}
+      - name: order_date
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_date'), field: date_day}
+      - name: mins_total_delivery
+        description: Minutes from order placed to delivered.
+      - name: is_late
+        description: Delivered later than var('late_delivery_threshold_mins') after being placed.
+      - name: delay_driver
+        description: Main cause of delay for delivered orders (restaurant_prep, courier_transit, order_acceptance) or on_track.
+      - name: commission_rate
+        description: Commission from the restaurant contract in force on the order date.
+      - name: courier_cost
+        description: Share of the shift base pay plus the peak bonus if the pickup was in a peak hour.
+      - name: net_contribution
+        description: Contribution margin of the order to CDEBite in EUR.
+      - name: is_missing_contract
+        description: No commission contract covers the order date (commission treated as 0).
+        data_tests:
+          - accepted_values:
+              arguments: {values: [false]}
+              config: {severity: warn}
+
+  - name: fct_order_items
+    description: "Grain: one order line."
+    columns:
+      - name: order_item_id
+        data_tests: [unique, not_null]
+
+  - name: fct_payments
+    description: "Grain: one payment attempt."
+    columns:
+      - name: payment_id
+        data_tests: [unique, not_null]
+
+  - name: fct_courier_shifts
+    description: "Grain: one courier shift, with pay and orders handled."
+    columns:
+      - name: shift_id
+        data_tests: [unique, not_null]
+
+  - name: fct_support_tickets
+    description: "Grain: one support ticket, linked to its order."
+    columns:
+      - name: ticket_id
+        data_tests: [unique, not_null]
+      - name: is_matched_to_order
+        data_tests:
+          - accepted_values:
+              arguments: {values: [true]}
+              config: {severity: warn}
+
+  - name: fct_app_events
+    description: "Grain: one app event. Incremental with a lookback window for late-arriving partitions."
+    columns:
+      - name: event_id
+        data_tests: [unique, not_null]
+
+  - name: fct_deliveries_gps
+    description: "Grain: one delivery with GPS telemetry (distance, speed)."
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]

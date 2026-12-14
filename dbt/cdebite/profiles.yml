@@ -1,0 +1,23 @@
+# Credentials come only from environment variables, never from this file.
+cdebite:
+  target: "{{ env_var('DBT_TARGET', 'dev') }}"
+  outputs:
+    # Local development and CI: DuckDB file populated by the ingestion CLI.
+    dev:
+      type: duckdb
+      path: "{{ env_var('DUCKDB_PATH', '../../data/warehouse/cdebite.duckdb') }}"
+      schema: main
+      threads: 4
+    # Cloud warehouse.
+    prod:
+      type: snowflake
+      account: "{{ env_var('SNOWFLAKE_ACCOUNT') }}"
+      user: "{{ env_var('SNOWFLAKE_TRANSFORM_USER') }}"
+      private_key_path: "{{ env_var('SNOWFLAKE_PRIVATE_KEY_PATH') }}"
+      role: "{{ env_var('SNOWFLAKE_TRANSFORM_ROLE', 'CDEBITE_TRANSFORMER') }}"
+      warehouse: "{{ env_var('SNOWFLAKE_TRANSFORM_WAREHOUSE', 'CDEBITE_TRANSFORM_WH') }}"
+      database: "{{ env_var('SNOWFLAKE_DATABASE', 'CDEBITE') }}"
+      schema: ANALYTICS
+      threads: 8
+      client_session_keep_alive: false
+      query_tag: cdebite_dbt

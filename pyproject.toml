@@ -1,0 +1,49 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cdebite-pipeline"
+version = "1.0.0"
+description = "CDEBite unified multi-source ingestion: Supabase, S3 Parquet and Google Sheets into a Parquet data lake and Snowflake"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "pyarrow>=18",
+    "boto3>=1.35",
+    "psycopg2-binary>=2.9.9",
+    "gspread>=6.1",
+    "duckdb>=1.1",
+    "snowflake-connector-python>=3.12",
+    "cryptography>=43",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.8", "sqlfluff>=3.2", "sqlfluff-templater-dbt>=3.2", "pandas>=2.2"]
+
+[project.scripts]
+cdebite = "cdebite_pipeline.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+extend-exclude = ["dbt/cdebite/dbt_packages", "dbt/cdebite/target"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "SIM", "RUF"]
+ignore = [
+    "S101",  # assert is fine in tests
+    "S608",  # SQL built from validated identifiers, never user input
+    "RUF001",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S"]
+"scripts/**" = ["S311"]  # synthetic data uses non-cryptographic randomness on purpose
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "scripts", "airflow/dags"]
