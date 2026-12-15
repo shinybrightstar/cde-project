@@ -42,6 +42,9 @@ airflow/plugins/__pycache__/
 # Terraform
 .terraform/
 *.tfstate
+# Terraform variable files (can contain passwords and keys)
+*.tfvars
+*.tfvars.json
 *.tfstate.*
 crash.log
 .terraform.tfstate.lock.info
