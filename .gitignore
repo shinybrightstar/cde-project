@@ -53,3 +53,6 @@ crash.log
 .DS_Store
 .idea/
 .vscode/
+
+# Credential files (Google service account key, Snowflake private key)
+secrets/
