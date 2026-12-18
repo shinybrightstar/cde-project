@@ -36,23 +36,17 @@ resource "snowflake_schema" "raw" {
   comment  = "Raw tables loaded 1:1 from the Parquet lake (all text + ingestion metadata)"
 }
 
-resource "snowflake_storage_integration_aws" "lake" {
-  name                      = "CDEBITE_LAKE_INTEGRATION"
-  enabled                   = true
-  storage_provider          = "S3"
-  storage_aws_role_arn      = local.snowflake_s3_role_arn
-  storage_allowed_locations = ["s3://${var.lake_bucket_name}/raw/"]
-  comment                   = "Read access to the CDEBite raw lake via IAM role (no keys stored)"
-}
-
 resource "snowflake_stage_external_s3" "lake" {
-  database            = snowflake_database.cdebite.name
-  schema              = snowflake_schema.raw.name
-  name                = "LAKE_STAGE"
-  url                 = "s3://${var.lake_bucket_name}/"
-  storage_integration = snowflake_storage_integration_aws.lake.name
-  comment             = "Root of the raw lake; the loader copies from raw/<source>/<entity>/"
-  depends_on          = [aws_iam_role_policy.snowflake_read_lake]
+  database = snowflake_database.cdebite.name
+  schema   = snowflake_schema.raw.name
+  name     = "LAKE_STAGE"
+  url      = "s3://${var.lake_bucket_name}/"
+  comment  = "Root of the raw lake. Plan B: reads S3 with access keys because IAM roles are not allowed in the bootcamp account"
+
+  credentials {
+    aws_key_id     = var.snowflake_stage_aws_key_id
+    aws_secret_key = var.snowflake_stage_aws_secret_key
+  }
 }
 
 # ---------------------------------------------------------------- roles

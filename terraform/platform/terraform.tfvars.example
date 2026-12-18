@@ -1,7 +1,6 @@
 # Copy to terraform.tfvars (git-ignored). Public keys are not secret but keep tfvars out of git anyway.
 lake_bucket_name   = "cdebite-raw-lake-<your-suffix>"
 source_bucket_name = "cde-capstone-project"
-# pipeline_trusted_principal_arns = ["arn:aws:iam::<account-id>:user/<your-iam-user>"]
 snowflake_loader_public_key = "MIIBIjANBgkqh..."
 snowflake_dbt_public_key    = "MIIBIjANBgkqh..."
 # snowflake_allowed_ips = ["203.0.113.10/32"]

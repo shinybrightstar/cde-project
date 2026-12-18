@@ -24,12 +24,6 @@ variable "supabase_ssm_parameter" {
   default = "/production/supabase/database/credentials"
 }
 
-variable "pipeline_trusted_principal_arns" {
-  type        = list(string)
-  default     = []
-  description = "IAM users/roles allowed to assume the pipeline role (e.g. your own IAM user). Empty = account root."
-}
-
 variable "lake_ia_transition_days" {
   type        = number
   default     = 90
@@ -63,4 +57,15 @@ variable "snowflake_allowed_ips" {
   type        = list(string)
   default     = []
   description = "If set, service users may only connect from these CIDRs (network policy)."
+}
+variable "snowflake_stage_aws_key_id" {
+  type        = string
+  description = "AWS access key ID Snowflake uses to read the lake (plan B: no IAM role allowed)."
+  sensitive   = true
+}
+
+variable "snowflake_stage_aws_secret_key" {
+  type        = string
+  description = "AWS secret access key Snowflake uses to read the lake (plan B: no IAM role allowed)."
+  sensitive   = true
 }
